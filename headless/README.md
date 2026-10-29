@@ -926,6 +926,7 @@ List orders for a merchant store.
       "delivered":               null,
       "is_manual_payment":       false,
       "notes":                   null,
+      "item_count":              2,
       "created_at":              "2026-05-06T09:00:00+00:00",
       "updated_at":              "2026-05-06T09:00:00+00:00"
     }
@@ -966,6 +967,21 @@ Get a single order by ID.
     "delivered_at":            null,
     "is_manual_payment":       false,
     "notes":                   null,
+    "item_count":              2,
+    "line_items": [
+      {
+        "product_id":                   "uuid",
+        "name":                         "Kente Tote Bag",
+        "url":                          "kente-tote-bag",
+        "image":                        "https://cdn.bareconnect.store/.../main.jpg",
+        "variant":                      "Size: M Color: Blue",
+        "quantity":                     2,
+        "unit_price":                   45.00,
+        "unit_price_in_store_currency": 45.00,
+        "line_total":                   90.00,
+        "line_total_in_store_currency": 90.00
+      }
+    ],
     "profit": {
       "tracked":            true,
       "amount":             38.50,
@@ -984,6 +1000,16 @@ Get a single order by ID.
 ```
 
 `fulfilled` and `delivered` are booleans. The `_at` fields hold the ISO 8601 timestamp when the state was set, or `null` if not yet in that state.
+
+**The `line_items` array** is what the customer bought — a snapshot taken at sale time, so it stays accurate even after the product is edited or deleted:
+
+- `name` / `image` / `variant` — the product's name, main image URL, and a human-readable variant label (`null` when the line had no variant).
+- `url` — the product's storefront slug, for deep-linking back to the product page. (A product created through this API carries it only if created after the slug fix, or backfilled on Bareconnect's side; older rows may be `null`.)
+- `product_id` / `name` / `image` / `url` can be `null` if the product was **hard-deleted** after the sale — the line still serialises with its price snapshot.
+- `unit_price` / `line_total` are in the **cart currency** (`cart_currency`); the `_in_store_currency` variants are in the merchant's store currency (the same currency as the `profit` block). Per-line **cost is never exposed** here — only the aggregated `profit` block carries cost.
+- `item_count` (also on the list endpoint) is the number of distinct lines on the order.
+
+> Note: this `line_items` shape (read: what was bought) is distinct from the `line_items` you **send** to `POST .../orders/import` for an external order — see that endpoint below.
 
 **The `profit` block** is computed by the same engine every Bareconnect surface uses:
 
