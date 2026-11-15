@@ -44,6 +44,25 @@ components:
         paid: { type: boolean }
         fulfilled: { type: boolean }
         delivered: { type: boolean }
+        item_count: { type: integer, description: Number of line items on the order. Returned on both the list and detail endpoints. }
+        line_items:
+          type: array
+          description: >-
+            What the customer actually bought. Returned on the order DETAIL endpoint
+            (GET /stores/{storeId}/orders/{orderId}); the list endpoint returns item_count only.
+          items:
+            type: object
+            properties:
+              product_id: { type: string, nullable: true, description: Null if the product was hard-deleted since the sale. }
+              name: { type: string, nullable: true }
+              url: { type: string, description: Storefront URL for the product (deep-link). }
+              image: { type: string, nullable: true, description: Main product image URL. }
+              variant: { type: string, nullable: true, description: 'Variant label, e.g. "M / Red" or a custom option like "Vanilla"; null when the product has no variant.' }
+              quantity: { type: integer }
+              unit_price: { type: number, description: Unit price in the cart currency. }
+              unit_price_in_store_currency: { type: number }
+              line_total: { type: number, description: unit_price x quantity (cart currency). }
+              line_total_in_store_currency: { type: number }
         profit:
           type: object
           description: Per-order profit. amount is null (never 0) when any line lacks a cost price.
