@@ -20,6 +20,11 @@
       "_note": "Server-side (secret key) recipe: create products and upload their images (main, cover, extras gallery + plan cap) via the Headless Partner API."
     },
     {
+      "name": "stitch",
+      "path": "skills/stitch/SKILL.md",
+      "_note": "BareX Custom Code data binding — server-rendered Stitch tokens that pull live products/categories/collections/pages into custom HTML. For the in-admin BareX builder (incl. Ada-generated sections), not external storefronts."
+    },
+    {
       "name": "ui-ux-interaction-audit",
       "path": "skills/ui-ux-interaction-audit/SKILL.md",
       "_note": "House UI & UX interaction audit (Shopify-Shop compact bar). Wraps vendored transitions.dev (jakubantalik/transitions-dev) and Emil Kowalski's design-engineering/animation skills (emilkowalski/skill) under references/. Run before UI commits; refresh with npx skills add."

@@ -49,6 +49,14 @@ Per-agent packaging is described in [`PLATFORMS.md`](./PLATFORMS.md).
 
 Start here: **[skills/ai-engine-connect](./skills/ai-engine-connect)**.
 
+**The skills:**
+
+- **[ai-engine-connect](./skills/ai-engine-connect)** — wire a client-only storefront to a store with a publishable key (read products, build a cart, hosted checkout).
+- **[headless-product-upload](./skills/headless-product-upload)** — server-side (secret key) recipe to create products and upload their images via the Headless Partner API.
+- **[stitch](./skills/stitch)** — write BareX **Custom Code** that renders live products, categories, collections and pages server-side with Stitch tokens (for the in-admin builder, including Ada-generated sections).
+- **[zend-email](./skills/zend-email)** — recommended transactional email for AI-built storefronts.
+- **[ui-ux-interaction-audit](./skills/ui-ux-interaction-audit)** — house UI/UX interaction audit to run before UI commits.
+
 ---
 
 ## Getting your keys

@@ -196,7 +196,7 @@ Each key is issued with a specific set of scopes. Calling an endpoint without th
 | `orders:confirm` | Confirm payment on an order via your own gateway (BYOP/Hybrid only) |
 | `webhooks:manage` | Register, list, and remove webhook endpoints |
 | `stitch:render` | Render Stitch server-side data-binding (issued for Stitch integrations; no endpoint in this API surface) |
-| `books:read` | Read Simple Books (accounting) records — contacts today, more resources as the surface grows |
+| `books:read` | Read Simple Books (accounting) records — contacts, invoices, bills, transactions, purchase orders, categories |
 | `books:write` | Create, update, and delete Simple Books records (provisions the accounting app on first write) |
 | `books:reports` | Read Simple Books reports (P&L / income) — reserved; report endpoints land with the reporting phase |
 
@@ -1209,7 +1209,7 @@ Simple Books is Bareconnect's accounting suite (invoices, bills, purchase orders
 | **categories** (read-only chart of accounts) | `GET .../books/categories` |
 | **reports** | `GET .../books/reports/summary` (scope `books:reports`) |
 
-Common shapes: money endpoints accept an ISO `currency` code or a `currency_id`; invoices/bills lock their items once anything is paid; a recorded payment writes the matching INCOME/EXPENSE ledger entry, so it flows into the store dashboard and platform reporting automatically. Bill items and ledger entries take an optional `category_id` (from `GET .../books/categories`) — not required, so you don't need to manage the chart of accounts. Ledger transactions are create-once: re-posting an `external_reference` returns the existing row unchanged. Below documents contacts in full; the other resources follow the identical envelope, scoping and error contract.
+Common shapes: money endpoints accept an ISO `currency` code or a `currency_id`; invoices/bills lock their items once anything is paid; a recorded payment writes the matching INCOME/EXPENSE ledger entry, so it flows into the store dashboard and platform reporting automatically. Bill items and ledger entries take an optional `category_id` (from `GET .../books/categories`) — not required, so you don't need to manage the chart of accounts. Ledger transactions are create-once: re-posting an `external_reference` returns the existing row unchanged. Each resource below shares the same envelope, cursor pagination, scoping and error contract; contacts are documented field-by-field, and the rest list their own fields.
 
 ### Two-way sync with `external_reference`
 
@@ -1266,6 +1266,47 @@ Returns `201` when created, `200` when an existing `external_reference` was upda
 ### `DELETE /stores/{store_id}/books/contacts/{contact_id}`
 
 **Scope:** `books:write`. Soft-deletes the contact. Fires `contact.deleted`.
+
+### Invoices
+
+`GET`/`POST .../books/invoices` · `GET`/`PATCH`/`DELETE .../invoices/{id}` · `POST .../invoices/{id}/payments` · `GET .../invoices/{id}/pdf`. List accepts `?status=DRAFT|SENT|PAID`.
+
+**Create/upsert** (`books:write`). Money takes an ISO `currency` **or** a `currency_id`. `external_reference` upserts.
+
+| Field | Type | Req | Notes |
+|---|---|---|---|
+| `issue_date` | date | ✅ | |
+| `due_date` | date | — | on/after `issue_date` |
+| `contact_id` | string | — | a customer contact (by id or its `external_reference`) |
+| `currency` / `currency_id` | string | ✅ (one) | ISO code or currency id |
+| `items[]` | array | ✅ | min 1 line |
+| `items[].title` | string | ✅ | |
+| `items[].quantity` | int | ✅ | ≥ 1 |
+| `items[].unit_price` | number | ✅ | ≥ 0 |
+| `items[].description`, `items[].product_id` | string | — | |
+| `status` | enum | — | `DRAFT` (default), `SENT`, `PAID` |
+| `variant` | enum | — | `INVOICE` (default) or `PROFORMA` |
+| `invoice_number`, `notes` | string | — | auto-numbered if omitted |
+| `include_payment_link` | bool | — | attach a pay link |
+| `external_reference` | string | — | **your** id; re-posting upserts |
+
+**Record a payment** — `POST .../invoices/{id}/payments`, `{ amount, payment_date, category_id?, reference? }`. `amount` must be ≤ the balance due (`422 amount_exceeds_balance` otherwise); a payment writes the matching **INCOME** ledger entry. Items/currency **lock once anything is paid**. **PDF:** `GET .../invoices/{id}/pdf` returns `application/pdf`. Webhooks: `invoice.*`.
+
+### Bills
+
+`GET`/`POST .../books/bills` · `GET`/`PATCH`/`DELETE .../bills/{id}` · `POST .../bills/{id}/payments`. Same shape as invoices, but **payable to a vendor**: `vendor_id` is required, line items take an optional `expense_category_id` (from `GET .../books/categories`), and a recorded payment writes an **EXPENSE** ledger entry. Items lock once paid. `external_reference` upserts. Webhooks: `bill.*`.
+
+### Transactions (ledger)
+
+`GET`/`POST .../books/transactions` · `GET .../transactions/{id}`. List filters `?type=INCOME|EXPENSE` and `?category_id=`. **Create** a manual ledger entry with `{ type: INCOME|EXPENSE, amount, category_id?, … }`. Entries are **create-once / idempotent on `external_reference`** — re-posting the same reference returns the existing row unchanged (invoice and bill payments post their ledger entries automatically, so you only call this for standalone income/expenses).
+
+### Purchase orders
+
+`GET`/`POST .../books/purchase-orders` · `GET`/`PATCH`/`DELETE .../purchase-orders/{id}` · `PATCH .../{id}/status` · `POST .../{id}/signature-requests`. Create/upsert a PO (a `COMMODITY_CONTRACT` PO requires `meta_data`, else `422 meta_data_required`); change its state with `PATCH .../status`; request e-signatures with `POST .../signature-requests`, which returns a token and a public `/po-sign/{token}` URL per recipient. Deleting a PO cascades its items, signatories and signature requests. Webhooks: `purchase_order.*`.
+
+### Chart of accounts & reports
+
+`GET .../books/categories` lists the read-only chart of accounts (`?type=INCOME|EXPENSE`) — use the ids for the optional `category_id` on ledger entries and bill items. `GET .../books/reports/summary?from=&to=` returns income / expenses / profit and top expense categories for a date range (needs the **`books:reports`** scope).
 
 ---
 
