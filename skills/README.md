@@ -12,6 +12,7 @@ You don't run these yourself — you point your AI builder at one.
 | **Zend Email** — transactional email (order confirmations, receipts) | [`zend-email/`](./zend-email) | Zend API key (server only) | recommended |
 | Headless — build your own server-side stack | `headless/` (see [`../headless`](../headless)) | secret (server only) | reference |
 | **UI & UX Interaction Audit** — house polish bar: transitions.dev snippets + Emil Kowalski motion rules, audit → fix → verify | [`ui-ux-interaction-audit/`](./ui-ux-interaction-audit) | none (frontend craft) | live · v1 |
+| **Bareconnect Embed** — hand-built single-file HTML page pasted into the builder as custom code | [`bareconnect-embed/`](./bareconnect-embed) | none (frontend craft) | live · v1 |
 | UCP Connect — make a store agent-shoppable | `ucp-connect/` | — | planned |
 
 Machine-readable API specs live in [`../openapi/`](../openapi) (`storefront.v1.yaml`).

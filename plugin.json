@@ -28,6 +28,11 @@
       "name": "ui-ux-interaction-audit",
       "path": "skills/ui-ux-interaction-audit/SKILL.md",
       "_note": "House UI & UX interaction audit (Shopify-Shop compact bar). Wraps vendored transitions.dev (jakubantalik/transitions-dev) and Emil Kowalski's design-engineering/animation skills (emilkowalski/skill) under references/. Run before UI commits; refresh with npx skills add."
+    },
+    {
+      "name": "bareconnect-embed",
+      "path": "skills/bareconnect-embed/SKILL.md",
+      "_note": "Hand-built single-file HTML pages pasted into the Bareconnect builder as custom code: container queries, prefixed classes, no reset, portals/popovers, builder-safe scripts (no backslashes or entities), CSS-first visibility, SEO handover, Docket forms."
     }
   ],
   "_note": "Generic manifest. Per-agent packaging (thin manifests that reference these shared skills) goes in .claude-plugin/, .cursor-plugin/, .codex-plugin/, gemini-extension.json, .mcp.json — see PLATFORMS.md. Never fork skill content per agent; only the manifest/invocation differs."
