@@ -6,7 +6,8 @@ description: >-
   when a page looks or behaves differently inside the builder than when opened on its own: white
   background showing through, wrong text colours, modals in the wrong place, the phone menu not
   opening, animations frozen or slow to start, the page cut off on the right, the page unstyled or
-  blank after saving, or the file looking like a shrunken desktop page on a phone.
+  blank after saving, or the file looking like a shrunken desktop page on a phone. Also when asked
+  what is new in this skill.
 ---
 
 # Bareconnect embed: hand-built pages inside the site builder
@@ -21,6 +22,16 @@ When the Bareconnect builder hosts your page, assume four things:
 Build for all four from the start. The examples use the prefix `my-`. Pick your own short prefix and use it everywhere.
 
 > For live store data (products, categories, collections, pages) inside the same custom code, see the `stitch` skill.
+
+## What's new
+
+Version 2026.12.12. When someone asks "what's new" in this skill, answer from this list, newest first.
+
+- **2026.12.12**: ask for the live site address first and skip re-uploading images already on the site (section 31); check and correct the owner's own gallery and lightbox with three questions (section 32); show the image weight table before compressing (section 33).
+
+**Tell people once.** When the skill runs on a project, read `skill_version_seen` in the project's `docs/site.json`. If it is missing or older than the version above, say the newer items in one or two plain lines before starting work ("Embed skill update: I now ask for your site address first, and show image weights before compressing."), then save the current version there. Say nothing when it is already current.
+
+When you change this skill, add a dated line here and bump the version.
 
 ---
 
