@@ -463,9 +463,9 @@ Before building or rebuilding, ask the owner one question: "What is the web addr
 - If the site isn't live yet, say so and carry on; ask again before handover.
 - Never ask for builder logins. The public address is all you need.
 
-## 32. Galleries and lightboxes: use a tested one
+## 32. Galleries and lightboxes: check and correct theirs
 
-If the page has, or the owner asks for, a photo grid, slider, certificate or document viewer, or anything that opens big on tap, use a tested package instead of hand-rolling one. [frankaa](https://github.com/JABClari/frankaa) has a slider (procession), a lightbox (unfurl) and a filmstrip (drumline), with no dependencies. Hand-rolled viewers keep breaking in the builder: a pop-up inside the transformed root loses its place, loses focus and can't scroll on a phone.
+If the page has a photo grid, slider, certificate or document viewer, or anything that opens big on tap, let the owner keep the one they wrote. Don't swap in a package; check theirs and correct it. Hand-rolled viewers often break in the builder: a pop-up inside the transformed root loses its place, loses focus and can't scroll on a phone.
 
 Guide the owner with three short questions, one at a time:
 
@@ -473,12 +473,14 @@ Guide the owner with three short questions, one at a time:
 2. "Grid, slider, or a filmstrip?"
 3. "When someone taps a picture, should it open full size?"
 
-Then build it to the embed rules:
+Then correct their component against this list, and tell them what you fixed:
 
-- Inline the package JS and CSS with your prefix (section 2); check it for backslashes and entities before pasting (section 23).
-- The lightbox goes on `<body>`, not inside the root (section 6); scroll lock on `<html>` (section 7); focus stays inside and returns to the opener (section 29).
-- One `src` per picture, no `srcset` (section 28); give `width`, `height` and alt text for each.
-- Documents (licences, certificates) are images or a PDF link, never an iframe (section 5). Test open, swipe, Escape and close at 320 and 1440.
+- The lightbox moves to `<body>`, not inside the root (section 6); scroll lock on `<html>` (section 7); focus stays inside and returns to the opener, Escape closes it (section 29).
+- The slider uses native scroll-snap so a swipe follows the finger, with buttons for keyboard users.
+- One `src` per picture, no `srcset` (section 28); `width`, `height` and alt text on each; lazy loading below the fold.
+- Documents (licences, certificates) are images or a PDF link, never an iframe (section 5).
+- Prefixed class names (section 2); no backslashes or entities in its script (section 23).
+- Test open, swipe, Escape and close at 320 and 1440.
 
 ## 33. Tell the owner the page weight
 
@@ -518,7 +520,7 @@ Before handover, print an image weight table and hand it to the owner in plain w
 20. Run every check in section 15
 21. Hand over SEO title and description for each page as plain text, JSON-LD as a separate snippet for the head-code field (section 19)
 22. Run axe at 1280 and 390, fix everything, and check every alt text against its photo (section 29)
-22b. If there is a gallery, slider or document viewer, use a tested one and ask the three questions (section 32)
+22b. If there is a gallery, slider or document viewer, ask the three questions and correct it (section 32)
 23. Compress every image and video, sized for its slot, after showing the owner the weight table (sections 25, 33)
 24. Ask whether any images are already on Bareconnect and use those URLs (section 28); name the rest `<page>-<nn>-<what>` in upload order with an upload list (section 27)
 25. Move everything unused out of the project (section 26)
