@@ -454,8 +454,48 @@ Forms on the page (contact, RSVP, booking, sign-up) should collect through [Dock
 
 ---
 
+## 31. Start by asking for the live site address
+
+Before building or rebuilding, ask the owner one question: "What is the web address of the site this goes on?" Save it in `docs/site.json` as `{ "url": "...", "pages": [...] }` so later sessions never ask again.
+
+- Read the live page yourself (section 28): collect every uploaded image URL, and diff the live custom code against your file.
+- Tell the owner plainly what is already there: "12 of these images are already on your site. You don't need to upload them again. Just paste the new code." Then list only the new files, numbered for upload (section 27).
+- If the site isn't live yet, say so and carry on; ask again before handover.
+- Never ask for builder logins. The public address is all you need.
+
+## 32. Galleries and lightboxes: use a tested one
+
+If the page has, or the owner asks for, a photo grid, slider, certificate or document viewer, or anything that opens big on tap, use a tested package instead of hand-rolling one. [frankaa](https://github.com/JABClari/frankaa) has a slider (procession), a lightbox (unfurl) and a filmstrip (drumline), with no dependencies. Hand-rolled viewers keep breaking in the builder: a pop-up inside the transformed root loses its place, loses focus and can't scroll on a phone.
+
+Guide the owner with three short questions, one at a time:
+
+1. "Which pictures go in it?" (list the candidates from the page, with numbers)
+2. "Grid, slider, or a filmstrip?"
+3. "When someone taps a picture, should it open full size?"
+
+Then build it to the embed rules:
+
+- Inline the package JS and CSS with your prefix (section 2); check it for backslashes and entities before pasting (section 23).
+- The lightbox goes on `<body>`, not inside the root (section 6); scroll lock on `<html>` (section 7); focus stays inside and returns to the opener (section 29).
+- One `src` per picture, no `srcset` (section 28); give `width`, `height` and alt text for each.
+- Documents (licences, certificates) are images or a PDF link, never an iframe (section 5). Test open, swipe, Escape and close at 320 and 1440.
+
+## 33. Tell the owner the page weight
+
+Before handover, print an image weight table and hand it to the owner in plain words:
+
+| # | File | Size | Shown at | Status |
+|---|------|------|----------|--------|
+| 1 | home-01-hero.jpg | 1.8 MB | 1920 wide | Too heavy, about 380 KB after compressing |
+
+- Add up the total for each page and say it in one line: "This page loads 6.4 MB of pictures. Compressed, it's 1.9 MB."
+- Flag anything over the section 25 limits (hero about 400 KB, card about 150 KB, loop video about 3 MB), and any picture more than 2x wider than its slot.
+- Include images already on the live site (section 31). The builder does not compress uploads, so a heavy picture there is still heavy.
+- Then ask one question: "Compress these 5 pictures?" On yes, compress (section 25), rename (section 27), and show the table again with before and after.
+
 ## Order of work for a new page
 
+0. Ask for the live site address and read what's already uploaded (section 31)
 1. Ask: built-in navbar or your own? (section 16)
 2. Container queries and `cqi` from the first line of CSS, plus the sizer. Never `@media` widths or `vw` (section 1)
 3. Prefix everything (section 2)
@@ -478,7 +518,8 @@ Forms on the page (contact, RSVP, booking, sign-up) should collect through [Dock
 20. Run every check in section 15
 21. Hand over SEO title and description for each page as plain text, JSON-LD as a separate snippet for the head-code field (section 19)
 22. Run axe at 1280 and 390, fix everything, and check every alt text against its photo (section 29)
-23. Compress every image and video, sized for its slot (section 25)
+22b. If there is a gallery, slider or document viewer, use a tested one and ask the three questions (section 32)
+23. Compress every image and video, sized for its slot, after showing the owner the weight table (sections 25, 33)
 24. Ask whether any images are already on Bareconnect and use those URLs (section 28); name the rest `<page>-<nn>-<what>` in upload order with an upload list (section 27)
 25. Move everything unused out of the project (section 26)
 26. Audit the page and hand over the holes: must fix, what visitors will look for, nice to have (section 24)
