@@ -136,14 +136,22 @@ the server-side Headless API and would expose their whole admin. Point them at t
 1. **Scaffold** the frontend (framework of the user's choice) with a small `bareconnect.js`
    transport that reads the two values from env and attaches them as headers on every request.
 2. **Catalog** — `GET /products` → grid (each card: `handle`, `title`, `price.amount`,
-   `price.compare_at_price`, `availability`, `image`, `url`). Filters: `search`, `collection`,
-   `category`, `min_price`, `max_price`. Pagination: `?page=&limit=` (max 50).
+   `price.compare_at_price`, `availability`, `preorder`, `image`, `url`). Filters: `search`, `collection`,
+   `category`, `min_price`, `max_price`, `preorder`. Pagination: `?page=&limit=` (max 50).
+   **Pre-orders:** `preorder` is `null` or `{ type: "pay_now" | "pay_later", label }`; show `label`
+   (the store's own button text, e.g. "Pre-order") as the badge and button. Filter works alongside
+   category and collection: `?preorder=only` (all pre-orders), `pay_now` or `pay_later` (one type),
+   `exclude` (everything else). Variants carry their own `preorder`.
 3. **Product** — `GET /products/{handle}` → detail with `variants[]` (`id`, `options`, `price`,
    `available`), `images[]`, `description_html`; add-to-cart uses the variant's `id`.
 4. **Cart** — `POST /carts` (create → `token`) · `POST /carts/{token}/items`
    (`{ handle, variant_id?, quantity }`) · `PATCH /carts/{token}/items/{lineId}` (`{ quantity }`,
    0 removes) · `DELETE /carts/{token}/items/{lineId}` · `GET /carts/{token}`. Persist the token.
    A cart is **single-currency** — the first item sets it; mixing currencies returns `409`.
+   `pay_now` pre-orders go in the cart like any product. **`pay_later` pre-orders never go in a
+   cart** (`409 preorder_pay_later`): show a form and `POST /products/{handle}/preorder` with
+   `{ name, email, phone, variant_id?, answers: [{ question_id, value }] }` (questions come from
+   the product's `preorder.questions`). The store follows up; nothing is paid.
 5. **Checkout** — `POST /carts/{token}/checkout` returns a **Bareconnect-hosted checkout URL** (on
    the store's own domain). Redirect the customer there. The frontend's job ends at the redirect.
    > See `references/storefront/INSTRUCTIONS.md` for exact request/response shapes.

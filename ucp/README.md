@@ -12,6 +12,12 @@ agent shops** a Bareconnect store directly.
 - **Product access** — structured product data an agent can reason over (attributes, variants,
   price, availability).
 - **Purchase** — an agent can place an order through the protocol.
+- **Pre-orders** — every catalog item and variant has a `preorder` field: `null`, or
+  `{ type: pay_now | pay_later, label }` with the store's own button text. Filter the catalog with
+  `?preorder=only` (all pre-orders), `pay_now` or `pay_later` (one type) or `exclude` (everything
+  else), alongside the category and price filters. Agents can buy `pay_now` items like any other;
+  `pay_later` items are refused at checkout (`PREORDER_PAY_LATER`), so send the shopper to the
+  product page to register interest.
 
 ## How it relates to the rest
 | Surface | Actor | Purpose |

@@ -21,13 +21,14 @@ Full contract in `../../../openapi/storefront.v1.yaml`.
 
 ## Products
 `GET /products` — live catalog. Query: `search`, `collection` (handle), `category` (handle),
-`min_price`, `max_price`, `page`, `limit` (max 50).
+`min_price`, `max_price`, `preorder`, `page`, `limit` (max 50). The same `preorder` filter works on
+`GET /collections/{handle}/products`.
 ```jsonc
 {
   "data": [
     { "handle": "casual-mens-headgear", "title": "Casual men's headgear",
       "price": { "amount": 90, "compare_at_price": null, "currency": "GHS" },
-      "availability": "in_stock", "collection": null, "image": "https://…", "url": "https://…" }
+      "availability": "in_stock", "preorder": null, "collection": null, "image": "https://…", "url": "https://…" }
   ],
   "meta": { "total": 12, "per_page": 20, "current_page": 1, "total_pages": 1, "currency": "GHS" }
 }
@@ -37,14 +38,43 @@ Full contract in `../../../openapi/storefront.v1.yaml`.
 { "data": {
   "handle": "…", "title": "…", "description": "…", "description_html": "<p>…</p>",
   "price": { "amount": 90, "compare_at_price": null, "currency": "GHS" },
-  "availability": "in_stock", "collection": null, "category": "Store Front",
+  "availability": "in_stock", "preorder": null, "collection": null, "category": "Store Front",
   "images": ["https://…"],
   "variants": [ { "id": "<variant-id>", "options": { "size": "M", "color": "Black" },
-                 "price": 90, "compare_at_price": null, "available": true } ],
+                 "price": 90, "compare_at_price": null, "available": true, "preorder": null } ],
   "url": "https://<store-domain>/product/…"
 } }
 ```
 Unknown handle → `404 { "error": "product_not_found" }`.
+
+## Pre-orders
+Every product, product card, variant and cart line has a `preorder` field: `null` for a normal
+product, else:
+```jsonc
+{ "type": "pay_later",              // or "pay_now"
+  "label": "Pre-order",             // the store's own button text: show it as the badge and button
+  "how": "Not sold in a cart. Register interest and the store gets in touch when it is ready.",
+  "questions": [                    // product detail, pay_later only: extra questions to ask
+    { "id": "<uuid>", "label": "Colour", "type": "SELECT", "required": true, "options": ["Blue", "Red"] } ] }
+```
+A variant's own `preorder` wins over the product's.
+
+**Filter** (alongside `category` and `collection`): `?preorder=only` returns all pre-orders,
+`pay_now` or `pay_later` returns one type, `exclude` returns everything else. Any other value
+returns nothing.
+
+- **`pay_now`**: add to cart and check out as usual; the button reads `label`.
+- **`pay_later`**: never goes in a cart (`409 { "error": "preorder_pay_later" }`). Show a form
+  (name, email, phone, plus `questions`) and send:
+
+```http
+POST /products/{handle}/preorder
+{ "name": "Esi Owusu", "email": "esi@example.com", "phone": "+233244000222",
+  "variant_id": "<optional>", "answers": [ { "question_id": "<uuid>", "value": "Blue" } ] }
+```
+`201 { "data": { "registered": true, "message": "…" } }`. Missing or invalid details →
+`422 { "error": "validation_failed", "fields": {…} }`. Not a pay-later item → `409 not_pay_later`.
+Limited to 10 requests a minute. The store is notified and the shopper gets an email.
 
 ## Collections
 `GET /collections` → `{ "data": [ { "handle", "title", "description" } ] }`
@@ -68,7 +98,7 @@ Cart shape:
   "token": "bccart_…", "currency": "GHS", "item_count": 2, "subtotal": 180,
   "items": [ { "line_id": "<uuid>", "handle": "…", "title": "…", "variant": { "size": "M" },
               "quantity": 2, "unit_price": 90, "line_total": 180, "currency": "GHS",
-              "available": true, "image": "https://…" } ]
+              "available": true, "preorder": null, "image": "https://…" } ]
 } }
 ```
 Persist `token` in `localStorage`. A cart is **single-currency**: the first item sets the currency;
