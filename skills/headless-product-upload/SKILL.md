@@ -147,6 +147,23 @@ for (const extra of ["./aster-back.jpg", "./aster-detail.jpg"]) {
 }
 ```
 
+## Variants (sizes, colours, covers)
+
+Send variants with the product instead of making one product per option. Each variant is an
+`options` map plus its own price and stock:
+
+```json
+{ "name": "Yearly Planner",
+  "variants": [
+    { "options": { "Cover": "Pink" },  "price": 360, "quantity": 20 },
+    { "options": { "Cover": "Black" }, "price": 360, "quantity": 15 } ] }
+```
+
+- `price` on the product is optional when variants are sent (the lowest variant price is used).
+- On `PATCH`, `variants` is the **whole list**: same options keep their `id`, new ones are created,
+  missing ones are removed. `[]` removes all; leaving the key out leaves them alone.
+- Every product response has `variants[]` with ids. They show on the storefront and on UCP.
+
 ## Rules that save you a bad run
 - **Never set `Content-Type` yourself on the upload** — let curl/fetch set the multipart boundary,
   or the file won't parse.

@@ -570,8 +570,59 @@ Update settings on an existing merchant store. Send only the fields you want to 
 | `general_email` | email | General contact email (max 255) |
 | `support_email` | email | Support / customer-facing email (max 255) |
 | `category` | string | Store category (max 100) |
+| `delivery_options` | array | The store's full list of delivery options (max 50). See below. |
+| `pickup_locations` | array | The store's full list of pickup locations (max 50). See below. |
 
-**Response `200 OK`** — updated store object:
+#### Delivery and pickup
+
+Your admin is the source of truth: send the **whole list** every time, and Bareconnect makes the
+store match it. Checkout on the storefront and on UCP (Piku Discover and other agents) reads
+these options, so what you send is what buyers see.
+
+`delivery_options[]`
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `id` | uuid | — | Bareconnect id from an earlier response. Send it to keep and update that option. |
+| `name` | string | yes | Shown at checkout, e.g. "Accra delivery" (max 255) |
+| `description` | string | — | e.g. "1 to 2 days" (max 255) |
+| `price` | number | yes | Flat fee in the store currency, `>= 0` |
+| `active` | boolean | — | Default `true`. Inactive options are kept but not offered at checkout. |
+
+`pickup_locations[]` (pickup is free; there is no fee field)
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `id` | uuid | — | Bareconnect id from an earlier response |
+| `name` | string | — | e.g. "East Legon studio" (max 255) |
+| `address` | string | yes | max 255 |
+| `estimated_time` | enum | yes | One of `Usually ready in 1 hour`, `... in 2 hours`, `... in 4 hours`, `... in 6 hours`, `... in 12 hours`, `... in 24 hours`, `... in 4-5 days`, `... in 5+ days` (send the full text, e.g. `Usually ready in 24 hours`) |
+| `instructions` | string | — | e.g. "Call on arrival" (max 255) |
+| `latitude` / `longitude` | number | — | Optional map position |
+| `active` | boolean | — | Default `true` |
+
+Rules:
+- An item **without** `id` is created. An item **with** `id` updates that option. Options you leave out are removed (soft-deleted, so past orders still show the option they used).
+- `[]` clears the list. **Leaving the key out** leaves the list untouched, so a name-only update never wipes delivery.
+- An `id` that isn't one of this store's options, or the same `id` twice, returns `422` and nothing changes.
+- Country and currency come from the store. Weight-based delivery options set in the Bareconnect admin are never changed or returned.
+- Store your mapping (your row → Bareconnect `id`) from the response.
+- On UCP, pickup is one generic "pickup" choice with no location picker; the locations show on the Bareconnect storefront checkout.
+
+```json
+{
+  "delivery_options": [
+    { "id": "6f1c…", "name": "Accra delivery", "description": "1 to 2 days", "price": 40 },
+    { "name": "Outside Accra", "price": 70, "active": false }
+  ],
+  "pickup_locations": [
+    { "name": "East Legon studio", "address": "12 Lagos Ave, East Legon", "estimated_time": "Usually ready in 24 hours" }
+  ]
+}
+```
+
+**Response `200 OK`** — the updated store, with its delivery options and pickup locations
+(`GET /stores/{store_id}` returns the same shape; the `GET /stores` list does not include them):
 
 ```json
 {
@@ -583,7 +634,15 @@ Update settings on an existing merchant store. Send only the fields you want to 
     "country":       "Ghana",
     "currency":      "GHS",
     "commerce_mode": true,
-    "created_at":    "2026-05-01T10:00:00+00:00"
+    "created_at":    "2026-05-01T10:00:00+00:00",
+    "delivery_options": [
+      { "id": "6f1c…", "name": "Accra delivery", "description": "1 to 2 days", "price": 40.0, "active": true }
+    ],
+    "pickup_locations": [
+      { "id": "9a2d…", "name": "East Legon studio", "address": "12 Lagos Ave, East Legon",
+        "estimated_time": "Usually ready in 24 hours", "instructions": null,
+        "latitude": null, "longitude": null, "active": true }
+    ]
   }
 }
 ```
@@ -719,6 +778,10 @@ List products for a merchant store.
           { "id": "media-uuid", "url": "https://…", "position": 0 }
         ]
       },
+      "variants": [
+        { "id": "uuid", "options": { "Colour": "Blue" }, "price": 45.00, "compare_price": 60.00,
+          "sku": "ATB-001-BLU", "quantity": 4, "track_inventory": true }
+      ],
       "created_at":    "2026-05-01T10:00:00+00:00",
       "updated_at":    "2026-05-01T10:00:00+00:00"
     }
@@ -751,13 +814,43 @@ Create a new product. Currently supports physical products only.
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `name` | string | ✅ | Product name (max 255) |
-| `price` | number | ✅ | Selling price in the store's default currency |
+| `price` | number | ✅ unless `variants` | Selling price in the store's default currency. With variants and no price, the lowest variant price is used. |
 | `description` | string | — | Product description (max 5000) |
 | `sku` | string | — | Stock keeping unit (max 100) |
 | `quantity` | integer | — | Stock count (default: 0) |
 | `compare_price` | number | — | Original / compare-at price |
 | `track_inventory` | boolean | — | Decrement stock on orders (default: false) |
 | `published` | boolean | — | Publish immediately (default: false — creates as draft) |
+| `variants` | array | — | The product's variants (max 100). See below. |
+
+#### Variants
+
+Each variant is a set of options plus its own price and stock, e.g. a planner with two covers:
+
+```json
+{
+  "name": "Yearly Planner",
+  "variants": [
+    { "options": { "Cover": "Pink" },  "price": 360, "quantity": 20 },
+    { "options": { "Cover": "Black" }, "price": 360, "quantity": 15, "sku": "WOM-BLK" }
+  ]
+}
+```
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `options` | object | yes | 1 to 3 `{ "Option name": "value" }` pairs, e.g. `{ "Size": "M", "Colour": "Red" }`. Names are your own text (max 40, no `<` `>`); values max 100. |
+| `price` | number | yes | In the store currency |
+| `compare_price` | number | — | Compare-at price |
+| `sku` | string | — | max 100 |
+| `quantity` | integer | — | Stock. Sending it turns stock counting on unless `track_inventory` says otherwise. |
+| `track_inventory` | boolean | — | Count stock for this variant |
+
+Rules:
+- Send the **whole list** each time. A variant is matched by its options (names compared without case): a match is updated and **keeps its `id`**, new options are created, and variants you leave out are removed (soft-deleted, so past orders keep their line).
+- `[]` removes every variant. **Leaving `variants` out** of an update leaves them untouched.
+- Two variants with the same options return `422`.
+- Variants show on the storefront product page and on UCP (`variants[]` on `GET /api/ucp/v1/products/{ucp_id}`, buyable via `items[].variant_id`). Orders report the variant on each line (`variant`).
 
 **Response `201 Created`** — the created product object (same shape as list items).
 
@@ -782,7 +875,8 @@ Create a new product. Currently supports physical products only.
 
 Update an existing product. Send only the fields you want to change — all fields are optional.
 
-**Request body** — same fields as create (all `sometimes` instead of `required`).
+**Request body** — same fields as create (all `sometimes` instead of `required`), including
+`variants` with the same replace-all rules.
 
 **Response `200 OK`** — the updated product object.
 
