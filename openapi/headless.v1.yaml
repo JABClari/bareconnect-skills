@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bareconnect Headless (White-Label Partner) API
-  version: "1.9"
+  version: "1.10"
   description: >-
     Server-side API for building your own product on top of Bareconnect. Authenticated with a
     SECRET key (bearer) held on your server — NEVER exposed to a browser, prompt, or AI tool.
@@ -103,11 +103,32 @@ components:
               url: { type: string, description: Storefront URL for the product (deep-link). }
               image: { type: string, nullable: true, description: Main product image URL. }
               variant: { type: string, nullable: true, description: 'Variant label, e.g. "M / Red" or a custom option like "Vanilla"; null when the product has no variant.' }
+              variant_id: { type: string, nullable: true, description: 'The variant id (same as variants[].id on the product); null when no variant.' }
               quantity: { type: integer }
               unit_price: { type: number, description: Unit price in the cart currency. }
               unit_price_in_store_currency: { type: number }
               line_total: { type: number, description: unit_price x quantity (cart currency). }
               line_total_in_store_currency: { type: number }
+        customer:
+          type: object
+          nullable: true
+          description: Order DETAIL only. The buyer, so storefront and UCP orders can be shipped from your own admin.
+          properties:
+            name: { type: string, nullable: true }
+            email: { type: string, nullable: true }
+            phone: { type: string, nullable: true }
+        delivery:
+          type: object
+          nullable: true
+          description: Order DETAIL only. Null when the order has no delivery step.
+          properties:
+            method: { type: string, enum: [delivery, pickup] }
+            option_id: { type: string, nullable: true, description: 'delivery_options / pickup_locations id from GET /stores/{id}; null for carriers and UCP pickup.' }
+            name: { type: string, nullable: true }
+            price: { type: number, description: Fee in the store currency }
+            pickup_address: { type: string, nullable: true }
+            address: { type: string, nullable: true, description: 'Buyer address as one line, as stored; null for pickup.' }
+            country: { type: string, nullable: true }
         profit:
           type: object
           description: Per-order profit. amount is null (never 0) when any line lacks a cost price.

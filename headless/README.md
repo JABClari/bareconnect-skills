@@ -1061,6 +1061,20 @@ Get a single order by ID.
     "delivered_at":            null,
     "is_manual_payment":       false,
     "notes":                   null,
+    "customer": {
+      "name":  "Ama Mensah",
+      "email": "ama@example.com",
+      "phone": "+233200000000"
+    },
+    "delivery": {
+      "method":         "delivery",
+      "option_id":      "6f1c…",
+      "name":           "Accra delivery",
+      "price":          15.00,
+      "pickup_address": null,
+      "address":        "12 Lagos Ave, East Legon, Accra, Ghana",
+      "country":        "Ghana"
+    },
     "item_count":              2,
     "line_items": [
       {
@@ -1069,6 +1083,7 @@ Get a single order by ID.
         "url":                          "kente-tote-bag",
         "image":                        "https://cdn.bareconnect.store/.../main.jpg",
         "variant":                      "Size: M Color: Blue",
+        "variant_id":                   "uuid",
         "quantity":                     2,
         "unit_price":                   45.00,
         "unit_price_in_store_currency": 45.00,
@@ -1095,9 +1110,21 @@ Get a single order by ID.
 
 `fulfilled` and `delivered` are booleans. The `_at` fields hold the ISO 8601 timestamp when the state was set, or `null` if not yet in that state.
 
+**`customer` and `delivery`** let you ship orders placed on the Bareconnect storefront or on UCP
+(Piku Discover and other agents), which never pass through your own checkout:
+
+- `customer` — the buyer's `name`, `email` and `phone` (any can be `null`).
+- `delivery.method` — `delivery` or `pickup`. `delivery` is `null` when the order has no delivery step (for example digital only).
+- `delivery.option_id` — the `id` from `delivery_options` / `pickup_locations` on `GET /stores/{id}`, so you can match it to your own row. `null` for carriers (Swoove, Sendbox, Clozar, whose name is in `name`) and for UCP pickup, which has no location picker.
+- `delivery.name` / `price` — the option the buyer chose and its fee in the store currency. Still resolves if the option was deleted since.
+- `delivery.address` — the buyer's address as **one line**, exactly as Bareconnect stores it (no separate city or region). `null` for pickup.
+- `delivery.pickup_address` — for storefront pickup, the chosen location's address.
+- Only on the single-order endpoint, not the list.
+
 **The `line_items` array** is what the customer bought — a snapshot taken at sale time, so it stays accurate even after the product is edited or deleted:
 
 - `name` / `image` / `variant` — the product's name, main image URL, and a human-readable variant label (`null` when the line had no variant).
+- `variant_id` — the variant's own id (the same as `variants[].id` on the product), or `null`. Use it to sync stock per variant.
 - `url` — the product's storefront slug, for deep-linking back to the product page. (A product created through this API carries it only if created after the slug fix, or backfilled on Bareconnect's side; older rows may be `null`.)
 - `product_id` / `name` / `image` / `url` can be `null` if the product was **hard-deleted** after the sale — the line still serialises with its price snapshot.
 - `unit_price` / `line_total` are in the **cart currency** (`cart_currency`); the `_in_store_currency` variants are in the merchant's store currency (the same currency as the `profit` block). Per-line **cost is never exposed** here — only the aggregated `profit` block carries cost.
